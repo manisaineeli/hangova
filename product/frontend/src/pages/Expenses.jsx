@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api'
+import Modal from '../components/Modal'
+import { useToast } from '../components/Toast'
 import { Empty, ErrorBox, Loading, OkBox, prettyDate, rupees, todayIso } from '../components/ui'
 
 const CATEGORIES = ['Stay', 'Transport', 'Food', 'Activities', 'Shopping', 'Miscellaneous']
@@ -17,6 +19,7 @@ const TONE = {
 
 export default function Expenses() {
   const [params] = useSearchParams()
+  const toast = useToast()
   const [tripId, setTripId] = useState(params.get('tripId') || '')
 
   const [trips, setTrips] = useState([])
@@ -26,6 +29,45 @@ export default function Expenses() {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState(null)
+  const [deleteTarget, setDeleteTarget] = useState(null)
+  const [query, setQuery] = useState('')
+  const [catFilter, setCatFilter] = useState('')
+
+  // Group Expense Splitter (Section 6H) — kept strictly separate from Travel Finance loans
+  const [members, setMembers] = useState([
+    { id: 'm1', name: 'Member 1', paid: 6000 },
+    { id: 'm2', name: 'Member 2', paid: 4000 },
+    { id: 'm3', name: 'Member 3', paid: 2000 },
+    { id: 'm4', name: 'Member 4', paid: 0 },
+  ])
+  const [newMemberName, setNewMemberName] = useState('')
+
+  const splitResult = useMemo(() => {
+    const count = members.length
+    if (count === 0) return { total: 0, share: 0, balances: [], settlements: [] }
+    const total = members.reduce((s, m) => s + Math.max(0, Number(m.paid) || 0), 0)
+    const share = total / count
+    const balances = members.map((m) => ({
+      ...m,
+      net: Math.round(((Number(m.paid) || 0) - share) * 100) / 100,
+    }))
+    const debtors = balances.filter((b) => b.net < -0.01).map((b) => ({ name: b.name, amt: -b.net })).sort((a, b) => b.amt - a.amt)
+    const creditors = balances.filter((b) => b.net > 0.01).map((b) => ({ name: b.name, amt: b.net })).sort((a, b) => b.amt - a.amt)
+    const settlements = []
+    let i = 0
+    let j = 0
+    while (i < debtors.length && j < creditors.length) {
+      const pay = Math.min(debtors[i].amt, creditors[j].amt)
+      if (pay > 0.01) {
+        settlements.push({ from: debtors[i].name, to: creditors[j].name, amount: Math.round(pay) })
+      }
+      debtors[i].amt -= pay
+      creditors[j].amt -= pay
+      if (debtors[i].amt <= 0.01) i++
+      if (creditors[j].amt <= 0.01) j++
+    }
+    return { total, share: Math.round(share), balances, settlements }
+  }, [members])
 
   const [form, setForm] = useState({
     category: 'Food',
@@ -98,16 +140,48 @@ export default function Expenses() {
     }
   }
 
-  async function remove(x) {
-    if (!window.confirm(`Delete "${x.description}"?`)) return
+  async function confirmRemove() {
+    if (!deleteTarget) return
     setError('')
     try {
-      await api.deleteExpense(x.id)
-      setMessage('Expense deleted.')
+      await api.deleteExpense(deleteTarget.id)
+      toast.push(`Deleted "${deleteTarget.description}"`, 'ok')
+      setDeleteTarget(null)
       await load()
     } catch (err) {
       setError(err.message)
+      toast.push(err.message, 'error')
     }
+  }
+
+  const shownExpenses = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return (expenses || []).filter((x) => {
+      if (catFilter && x.category !== catFilter) return false
+      if (q && !`${x.description} ${x.category} ${x.paymentMode || ''}`.toLowerCase().includes(q)) return false
+      return true
+    })
+  }, [expenses, query, catFilter])
+
+  function exportCsv() {
+    const rows = [
+      ['Date', 'Category', 'Description', 'Payment Mode', 'Amount (INR)'],
+      ...shownExpenses.map((x) => [
+        x.date || '',
+        x.category || '',
+        `"${String(x.description || '').replace(/"/g, '""')}"`,
+        x.paymentMode || '',
+        x.amount ?? 0,
+      ]),
+    ]
+    const blob = new Blob([rows.map((r) => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `HANGOVA-Expenses-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+    toast.push('Exported expenses to CSV', 'ok')
   }
 
   const byCat = summary?.byCategory || {}
@@ -116,11 +190,11 @@ export default function Expenses() {
 
   return (
     <>
-      <div className="page-head">
-        <h1>Expenses</h1>
-        <p className="lede">
-          Record what you actually spend and see the category-wise summary compared against each
-          trip's budget.
+      <div className="inner-hero">
+        <h1>Trip Expenses &amp; Budget Tracker</h1>
+        <p>
+          Record what you actually spend and track category-wise spending against your planned trip
+          budget in real time.
         </p>
       </div>
 
@@ -211,12 +285,45 @@ export default function Expenses() {
 
           {/* list */}
           <div className="card">
-            <h3>All expenses</h3>
+            <div className="row between" style={{ marginBottom: 12 }}>
+              <h3 style={{ margin: 0 }}>All expenses ({shownExpenses.length})</h3>
+              <button
+                type="button"
+                className="btn sm"
+                disabled={!shownExpenses.length}
+                onClick={exportCsv}
+              >
+                Export CSV
+              </button>
+            </div>
+            <div className="row" style={{ gap: 10, marginBottom: 12 }}>
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search description, category or payment mode…"
+                style={{ flex: 1, minWidth: 180, padding: '8px 11px', fontSize: 13 }}
+              />
+            </div>
+            <div className="chips" style={{ marginBottom: 12 }}>
+              <button type="button" className={`chip ${catFilter === '' ? 'on' : ''}`} onClick={() => setCatFilter('')}>
+                All
+              </button>
+              {CATEGORIES.map((c) => (
+                <button
+                  type="button"
+                  key={c}
+                  className={`chip ${catFilter === c ? 'on' : ''}`}
+                  onClick={() => setCatFilter(c)}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
             {!expenses ? (
               <Loading label="Loading expenses" />
-            ) : expenses.length === 0 ? (
-              <Empty icon="∑" title="Nothing recorded yet">
-                Add your first expense using the form.
+            ) : shownExpenses.length === 0 ? (
+              <Empty icon="∑" title="Nothing matching this view">
+                Add your first expense using the form or clear filters.
               </Empty>
             ) : (
               <div className="table-wrap">
@@ -232,7 +339,7 @@ export default function Expenses() {
                     </tr>
                   </thead>
                   <tbody>
-                    {expenses.map((x) => (
+                    {shownExpenses.map((x) => (
                       <tr key={x.id}>
                         <td className="nowrap">{prettyDate(x.date)}</td>
                         <td>
@@ -245,7 +352,7 @@ export default function Expenses() {
                           <button className="ghost sm" onClick={() => setEditing(x)}>
                             Edit
                           </button>
-                          <button className="danger sm" onClick={() => remove(x)}>
+                          <button className="danger sm" onClick={() => setDeleteTarget(x)}>
                             Delete
                           </button>
                         </td>
@@ -383,6 +490,202 @@ export default function Expenses() {
               </div>
             </form>
           )}
+        </div>
+      </div>
+      <Modal
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete Expense"
+        subtitle={deleteTarget?.description}
+        width={420}
+        footer={
+          <>
+            <button type="button" className="btn sm" onClick={() => setDeleteTarget(null)}>
+              Cancel
+            </button>
+            <button type="button" className="danger sm" onClick={confirmRemove}>
+              Delete
+            </button>
+          </>
+        }
+      >
+        {deleteTarget && (
+          <p style={{ margin: 0 }}>
+            Remove <b>{deleteTarget.description}</b> ({rupees(deleteTarget.amount)}) from your expense records?
+          </p>
+        )}
+      </Modal>
+
+      {/* ---- Group Expense Splitting & Automatic Settlement Calculator (Section 6H) ---- */}
+      <div className="card" style={{ marginTop: 22 }}>
+        <div className="card-head">
+          <div>
+            <h2>Group Expense Splitter &amp; Settlements</h2>
+            <p>
+              Equal split with automatic simplest settlement transfers. Kept completely separate from
+              any individual&apos;s Travel Finance loan.
+            </p>
+          </div>
+          <div className="right">
+            <div className="faint" style={{ fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase' }}>
+              Equal Share / Person
+            </div>
+            <div className="mono" style={{ fontSize: 22, fontWeight: 800, color: 'var(--sage-dark)' }}>
+              {rupees(splitResult.share)}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid hero" style={{ alignItems: 'start' }}>
+          <div>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Traveller</th>
+                    <th>Amount Paid (₹)</th>
+                    <th className="right">Balance</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {splitResult.balances.map((m) => (
+                    <tr key={m.id}>
+                      <td>
+                        <input
+                          value={m.name}
+                          onChange={(e) =>
+                            setMembers((prev) =>
+                              prev.map((x) => (x.id === m.id ? { ...x, name: e.target.value } : x)),
+                            )
+                          }
+                          style={{ padding: '6px 9px', fontSize: 13 }}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          min="0"
+                          value={m.paid}
+                          onChange={(e) =>
+                            setMembers((prev) =>
+                              prev.map((x) =>
+                                x.id === m.id ? { ...x, paid: Number(e.target.value) || 0 } : x,
+                              ),
+                            )
+                          }
+                          style={{ padding: '6px 9px', fontSize: 13, width: 120 }}
+                        />
+                      </td>
+                      <td
+                        className="right mono nowrap"
+                        style={{
+                          fontWeight: 700,
+                          color: m.net > 0 ? 'var(--green)' : m.net < 0 ? 'var(--rose)' : 'var(--muted)',
+                        }}
+                      >
+                        {m.net > 0 ? `+${rupees(Math.round(m.net))}` : m.net < 0 ? `-${rupees(Math.round(-m.net))}` : 'Settled'}
+                      </td>
+                      <td className="right">
+                        {members.length > 2 && (
+                          <button
+                            type="button"
+                            className="ghost sm"
+                            onClick={() => setMembers((prev) => prev.filter((x) => x.id !== m.id))}
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="row" style={{ marginTop: 12, gap: 8 }}>
+              <input
+                value={newMemberName}
+                onChange={(e) => setNewMemberName(e.target.value)}
+                placeholder="Add traveller name…"
+                style={{ maxWidth: 220, padding: '8px 11px', fontSize: 13 }}
+              />
+              <button
+                type="button"
+                className="btn sm"
+                onClick={() => {
+                  const name = newMemberName.trim() || `Member ${members.length + 1}`
+                  setMembers((prev) => [...prev, { id: `m-${Date.now()}`, name, paid: 0 }])
+                  setNewMemberName('')
+                }}
+              >
+                + Add Member
+              </button>
+              <button
+                type="button"
+                className="btn sm ghost"
+                onClick={() => {
+                  const total = Number(summary?.total || 0)
+                  if (total > 0 && members.length > 0) {
+                    setMembers((prev) =>
+                      prev.map((x, idx) => ({ ...x, paid: idx === 0 ? Math.round(total) : 0 })),
+                    )
+                    toast.push(`Loaded ${rupees(total)} from recorded expenses`, 'info')
+                  }
+                }}
+              >
+                Sync from Expenses Total
+              </button>
+            </div>
+          </div>
+
+          <div className="card" style={{ background: 'var(--ivory-soft)', padding: 18 }}>
+            <h3 style={{ marginBottom: 8 }}>Simplest Settlements</h3>
+            <div className="kv">
+              <span>Total Group Spend</span>
+              <b>{rupees(splitResult.total)}</b>
+            </div>
+            <div className="kv">
+              <span>Equal Share ({members.length} people)</span>
+              <b>{rupees(splitResult.share)}</b>
+            </div>
+            <div style={{ marginTop: 12 }}>
+              {splitResult.settlements.length === 0 ? (
+                <div className="alert ok" style={{ marginBottom: 0 }}>
+                  Everyone is already settled up!
+                </div>
+              ) : (
+                <div className="stack" style={{ gap: 8 }}>
+                  {splitResult.settlements.map((s, idx) => (
+                    <div
+                      key={idx}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        padding: '10px 12px',
+                        borderRadius: 10,
+                        background: '#FFFFFF',
+                        border: '1px solid var(--line)',
+                        fontSize: 13,
+                      }}
+                    >
+                      <span>
+                        <b>{s.from}</b> pays <b>{s.to}</b>
+                      </span>
+                      <span className="mono" style={{ fontWeight: 800, color: 'var(--sage-dark)' }}>
+                        {rupees(s.amount)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="hint" style={{ marginTop: 10 }}>
+              Note: No group member is ever responsible for another member&apos;s individual Travel
+              Finance loan.
+            </div>
+          </div>
         </div>
       </div>
     </>

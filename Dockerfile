@@ -56,7 +56,8 @@ COPY --from=backend /src/info-service/target/info-service.jar /app/info-service.
 
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:+UseSerialGC"
 ENV SERVICE_NAME=api-gateway
-EXPOSE 8080
+# Render injects PORT=10000; application.yml reads ${PORT:808x} to honour it.
+EXPOSE 10000
 
 # No HEALTHCHECK here on purpose: the temurin JRE image has no curl, so a
 # curl-based check would always fail. Render performs its own probe against

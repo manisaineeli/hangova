@@ -11,6 +11,10 @@ export default defineConfig({
     port: 5174,
     strictPort: true,
     proxy: {
+      '/api/community': {
+        target: process.env.HANGOVA_COMMUNITY_SERVICE || 'http://localhost:8085',
+        changeOrigin: true,
+      },
       '/api': {
         target: process.env.HANGOVA_GATEWAY || 'http://localhost:8080',
         changeOrigin: true,
@@ -21,6 +25,10 @@ export default defineConfig({
     port: 4174,
     strictPort: true,
     proxy: {
+      '/api/community': {
+        target: process.env.HANGOVA_COMMUNITY_SERVICE || 'http://localhost:8085',
+        changeOrigin: true,
+      },
       '/api': {
         target: process.env.HANGOVA_GATEWAY || 'http://localhost:8080',
         changeOrigin: true,
@@ -37,7 +45,7 @@ export default defineConfig({
       output: {
         // three.js is large and changes rarely, so it gets its own long-cached
         // chunk and the app shell can paint before it arrives
-        advancedChunks: {
+        codeSplitting: {
           groups: [
             { name: 'three', test: /node_modules[\\/](three|@react-three)[\\/]/ },
             { name: 'motion', test: /node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/ },

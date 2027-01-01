@@ -107,13 +107,16 @@ export function Stat({ value, label, sub, color }) {
 const STATUS_TONE = {
   CONFIRMED: 'green',
   APPROVED: 'green',
+  ACTIVE: 'green',
   DISBURSED: 'teal',
   SAVED: 'sky',
   PENDING: 'amber',
+  PENDING_APPROVAL: 'amber',
   CANCELLED: 'rose',
   REJECTED: 'rose',
   PREVIEW: 'violet',
   COMPLETED: 'teal',
+  SUPERSEDED: 'grey',
 }
 
 export function StatusBadge({ status }) {

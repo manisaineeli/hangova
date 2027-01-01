@@ -12,6 +12,12 @@
 # After deploying, set the HANGOVA_MONGO_URI, HANGOVA_BOOKING_MONGO_URI, and
 # HANGOVA_INFO_MONGO_URI environment variables on each service with your
 # MongoDB Atlas connection string if you haven't already.
+#
+# PORT STRATEGY: Render injects PORT=10000 into every container.
+# Each application.yml reads ${PORT:808x} so it always binds to whatever
+# Render says, which makes the health check pass on the first attempt.
+# Inter-service URLs use property: hostport so they resolve to the
+# Render-assigned internal host:port automatically.
 
 services:
   # ---- Module 1: User & Admin -------------------------------------------
@@ -23,8 +29,6 @@ services:
     plan: free
     healthCheckPath: /actuator/health
     envVars:
-      - key: SERVER_PORT
-        value: "8081"
       - key: SERVICE_NAME
         value: user-service
       - key: HANGOVA_MONGO_URI
@@ -43,8 +47,6 @@ services:
     plan: free
     healthCheckPath: /actuator/health
     envVars:
-      - key: SERVER_PORT
-        value: "8082"
       - key: SERVICE_NAME
         value: trip-service
       - key: HANGOVA_MONGO_URI
@@ -63,8 +65,6 @@ services:
     plan: free
     healthCheckPath: /actuator/health
     envVars:
-      - key: SERVER_PORT
-        value: "8083"
       - key: SERVICE_NAME
         value: booking-service
       - key: HANGOVA_BOOKING_MONGO_URI
@@ -83,8 +83,6 @@ services:
     plan: free
     healthCheckPath: /actuator/health
     envVars:
-      - key: SERVER_PORT
-        value: "8084"
       - key: SERVICE_NAME
         value: info-service
       - key: HANGOVA_INFO_MONGO_URI
@@ -105,8 +103,6 @@ services:
     plan: free
     healthCheckPath: /actuator/health
     envVars:
-      - key: SERVER_PORT
-        value: "8080"
       - key: SERVICE_NAME
         value: api-gateway
       - key: HANGOVA_JWT_SECRET

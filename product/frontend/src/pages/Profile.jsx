@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
-import { ErrorBox, OkBox, prettyDate, rupees, todayIso } from '../components/ui'
+import { useI18n } from '../i18n'
+import { getPlan, useSubscriptions } from '../subscriptions'
+import ByokPanel from '../components/ByokPanel'
+import { ErrorBox, OkBox, StatusBadge, prettyDate, rupees } from '../components/ui'
 
 const INTERESTS = [
   'Heritage',
@@ -19,6 +23,13 @@ const INTERESTS = [
 
 export default function Profile() {
   const { user, refresh } = useAuth()
+  const { lang, setLang, languages } = useI18n()
+  const { rows: subRows, activeSubscriptionFor } = useSubscriptions()
+  const activeSub = activeSubscriptionFor(user?.email)
+  const currentPlan = getPlan(activeSub?.planId || 'free')
+  const pendingSub = subRows.find(
+    (r) => r.userEmail === user?.email && r.status === 'PENDING_APPROVAL',
+  )
 
   const [form, setForm] = useState({
     fullName: '',
@@ -93,12 +104,26 @@ export default function Profile() {
 
   return (
     <>
-      <div className="page-head">
-        <h1>Your profile</h1>
-        <p className="lede">
-          These preferences are what the AI planner reads on every request, so setting them well means
-          fewer fields to fill in each time.
-        </p>
+      <div className="inner-hero">
+        <div className="row" style={{ gap: 14, position: 'relative', zIndex: 2 }}>
+          <div
+            className="avatar"
+            style={{ width: 52, height: 52, fontSize: 19, border: '2px solid rgba(255,255,255,0.4)' }}
+          >
+            {(user?.fullName || 'H')
+              .split(' ')
+              .filter(Boolean)
+              .slice(0, 2)
+              .map((p) => p[0]?.toUpperCase())
+              .join('')}
+          </div>
+          <div>
+            <h1>{user?.fullName || 'Your Profile'}</h1>
+            <p>
+              {user?.email} · Travel preferences here power every AI itinerary &amp; search default.
+            </p>
+          </div>
+        </div>
       </div>
 
       <ErrorBox error={error} onClose={() => setError('')} />
@@ -199,6 +224,48 @@ export default function Profile() {
         </form>
 
         <div className="stack">
+          <div className="card" style={{ borderColor: currentPlan.highlight ? '#0D9488' : undefined }}>
+            <div className="row between" style={{ marginBottom: 8 }}>
+              <h3 style={{ margin: 0 }}>Subscription Plan</h3>
+              <StatusBadge status="ACTIVE" />
+            </div>
+            <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--navy)', marginBottom: 2 }}>
+              {currentPlan.name}
+            </div>
+            <p style={{ fontSize: 12.5, color: 'var(--muted)', margin: '0 0 10px' }}>
+              {activeSub
+                ? `${rupees(activeSub.amount)} / ${activeSub.billingCycle === 'yearly' ? 'yr' : 'mo'} · active membership`
+                : 'Default free tier · upgrade anytime for exports & family seats.'}
+            </p>
+            {pendingSub && (
+              <div className="alert info" style={{ padding: '8px 10px', fontSize: 12, marginBottom: 10 }}>
+                Upgrade to <b>{pendingSub.planName}</b> ({pendingSub.id}) is awaiting Admin approval.
+              </div>
+            )}
+            <Link to="/pricing" className="btn primary sm block">
+              {currentPlan.id === 'free' ? 'View Plans & Upgrade' : 'Manage Subscription'}
+            </Link>
+          </div>
+
+          <div className="card">
+            <h3>Language</h3>
+            <p style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 10 }}>
+              Choose your preferred display language across navigation and key screens.
+            </p>
+            <div className="chips">
+              {languages.map((l) => (
+                <button
+                  type="button"
+                  key={l.code}
+                  className={`chip ${lang === l.code ? 'on' : ''}`}
+                  onClick={() => setLang(l.code)}
+                >
+                  {l.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <form className="card" onSubmit={changePassword}>
             <h3>Password</h3>
             <label className="field">
@@ -247,11 +314,15 @@ export default function Profile() {
               <b style={{ fontFamily: 'var(--sans)' }}>{user?.loanEligible ? 'Yes' : 'Not yet'}</b>
             </div>
             <div className="hint" style={{ marginTop: 12 }}>
-              Loans between ₹1,000 and ₹5,00,000 can be requested at any time; every request is
-              reviewed by an administrator.
+              HANGOVA is not a lender. Visit Travel Finance for the savings-first planner and
+              external partner status.
             </div>
           </div>
         </div>
+      </div>
+
+      <div style={{ marginTop: 22 }}>
+        <ByokPanel compact={false} />
       </div>
     </>
   )

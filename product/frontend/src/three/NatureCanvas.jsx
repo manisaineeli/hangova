@@ -7,6 +7,9 @@ import ForestScene from './scenes/ForestScene'
 import WaterfallScene from './scenes/WaterfallScene'
 import MountainScene from './scenes/MountainScene'
 import DesertScene from './scenes/DesertScene'
+import TempleSanctuaryScene from './scenes/TempleSanctuaryScene'
+import AuroraPeaksScene from './scenes/AuroraPeaksScene'
+import RoyalHorizonScene from './scenes/RoyalHorizonScene'
 import SkyDome from './SkyDome'
 import { BIOMES, DEFAULT_BIOME } from './biomes'
 
@@ -46,6 +49,12 @@ function ParallaxRig({ strength = 1 }) {
 
 function SceneFor({ biome }) {
   switch (biome.id) {
+    case 'imperial':
+      return <RoyalHorizonScene biome={biome} />
+    case 'sanctuary':
+      return <TempleSanctuaryScene biome={biome} />
+    case 'aurora':
+      return <AuroraPeaksScene biome={biome} />
     case 'beach':
       return (
         <group>
@@ -62,7 +71,7 @@ function SceneFor({ biome }) {
     case 'desert':
       return <DesertScene biome={biome} />
     default:
-      return null
+      return <RoyalHorizonScene biome={biome} />
   }
 }
 

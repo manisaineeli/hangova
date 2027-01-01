@@ -1,19 +1,87 @@
 /**
- * Biome definitions for the immersive background and the destination scenes.
+ * HanGOvaa 3D Theme & Biome Definitions.
  *
- * Each biome carries the palette, fog, lighting and camera setup that make the
- * rest of the system feel like a place rather than a generic dark dashboard.
- * `signature` is the animated hero element of that biome.
- *
- * Palettes are deliberately brighter than a realistic night scene: these sit
- * behind translucent panels, so anything too dark simply disappears.
+ * Includes 3 new luxury cinematic templates inspired by modern travel WebGL
+ * showcases (Temple Sanctuary, Himalayan Aurora, HanGOvaa Imperial) alongside
+ * the 5 classic nature biomes (Coast, Forest, Waterfall, Peaks, Dunes).
  */
 
 export const BIOMES = {
+  imperial: {
+    id: 'imperial',
+    label: 'Horizon',
+    title: 'HANGOVA Horizon',
+    category: 'Signature',
+    signature: 'Astrolabe',
+    description: 'Signature Midnight Navy, Electric Teal & Lime orbital compass floating above a calm reflective horizon.',
+    interests: ['Culture', 'Luxury', 'Heritage'],
+    states: [],
+    sky: ['#070d18', '#0b1220', '#132a36'],
+    fog: '#0f1f2e',
+    ground: '#0a121d',
+    accent: '#14b8a6',
+    accent2: '#84cc16',
+    deep: '#09111b',
+    sun: '#99f6e4',
+    sunIntensity: 2.3,
+    ambient: '#5c7c88',
+    ambientIntensity: 0.95,
+    camY: 2.2,
+    camZ: 11.5,
+  },
+
+  sanctuary: {
+    id: 'sanctuary',
+    label: 'Sanctuary',
+    title: 'Temple Sanctuary',
+    category: 'Sacred',
+    signature: 'Shikhara',
+    description: 'Golden-hour temple silhouettes, volumetric god rays, rising diya lanterns and a still river ghat.',
+    interests: ['Pilgrimage', 'Spiritual', 'Heritage'],
+    states: ['Uttar Pradesh', 'Andhra Pradesh', 'Odisha', 'Tamil Nadu', 'Gujarat'],
+    sky: ['#16101e', '#59302a', '#d9a46c'],
+    fog: '#4a2924',
+    ground: '#2d1c15',
+    accent: '#e2b872',
+    accent2: '#ffb85c',
+    deep: '#1a202c',
+    sun: '#ffe0a3',
+    sunIntensity: 2.7,
+    ambient: '#8d6448',
+    ambientIntensity: 1.05,
+    camY: 2.4,
+    camZ: 12.2,
+  },
+
+  aurora: {
+    id: 'aurora',
+    label: 'Aurora',
+    title: 'Himalayan Aurora',
+    category: 'Cinematic',
+    signature: 'Ribbons',
+    description: 'Procedural GLSL aurora curtains drifting across a star-dusted midnight mountain skyline.',
+    interests: ['Mountains', 'Relaxation', 'Adventure'],
+    states: ['Ladakh', 'Sikkim'],
+    sky: ['#050d16', '#0e2430', '#2b5954'],
+    fog: '#10242c',
+    ground: '#0c161e',
+    accent: '#48b89b',
+    accent2: '#d6b77a',
+    sun: '#f4f0e8',
+    sunIntensity: 1.6,
+    ambient: '#3a6868',
+    ambientIntensity: 0.9,
+    camY: 2.5,
+    camZ: 12.5,
+  },
+
   beach: {
     id: 'beach',
     label: 'Coast',
+    title: 'Azure Coast',
+    category: 'Nature',
     signature: 'Ocean',
+    description: 'Animated ocean swells, glowing horizon and coastal silhouettes for island & beach getaways.',
     interests: ['Beaches', 'Islands', 'Nightlife'],
     states: ['Goa', 'Andaman and Nicobar Islands'],
     sky: ['#0e3f6b', '#3f9fc4', '#bfe9f2'],
@@ -34,7 +102,10 @@ export const BIOMES = {
   forest: {
     id: 'forest',
     label: 'Forest',
+    title: 'Emerald Canopy',
+    category: 'Nature',
     signature: 'Canopy',
+    description: 'Deep pine silhouettes, sunlit mist shafts and serene forest greens for hill-station retreats.',
     interests: ['Wildlife', 'Nature', 'Adventure'],
     states: ['Kerala', 'Karnataka'],
     sky: ['#08200f', '#134a2c', '#63a86a'],
@@ -53,7 +124,10 @@ export const BIOMES = {
   waterfall: {
     id: 'waterfall',
     label: 'Waterfall',
+    title: 'Sacred Falls',
+    category: 'Nature',
     signature: 'Falls',
+    description: 'Cascading river mist and cool slate valleys crafted for Himalayan riverfronts & foothills.',
     interests: ['Mountains', 'Adventure', 'Nature'],
     states: ['Himachal Pradesh', 'Uttarakhand'],
     sky: ['#0b2130', '#1f5c72', '#a8dbe6'],
@@ -72,9 +146,12 @@ export const BIOMES = {
   mountains: {
     id: 'mountains',
     label: 'Peaks',
+    title: 'Alpine Ridges',
+    category: 'Classic',
     signature: 'Ridges',
-    interests: ['Heritage', 'Pilgrimage', 'Mountains'],
-    states: ['Rajasthan', 'Tamil Nadu'],
+    description: 'Layered snow-capped ridges with drifting clouds and soft twilight rim lighting.',
+    interests: ['Heritage', 'Mountains'],
+    states: ['Jammu and Kashmir'],
     sky: ['#101a38', '#3d5a86', '#c3d4ea'],
     fog: '#43598a',
     ground: '#243050',
@@ -91,9 +168,12 @@ export const BIOMES = {
   desert: {
     id: 'desert',
     label: 'Dunes',
+    title: 'Golden Dunes',
+    category: 'Classic',
     signature: 'Dunes',
+    description: 'Rolling amber sand ridges, low desert sun and drifting dust motes for royal heritage circuits.',
     interests: ['Heritage', 'Food', 'Culture'],
-    states: ['Uttar Pradesh', 'Rajasthan'],
+    states: ['Rajasthan'],
     sky: ['#2e1230', '#a04a4a', '#f2c089'],
     fog: '#8a4356',
     ground: '#5a3040',
@@ -108,7 +188,16 @@ export const BIOMES = {
   },
 }
 
-export const BIOME_ORDER = ['beach', 'forest', 'waterfall', 'mountains', 'desert']
+export const BIOME_ORDER = [
+  'imperial',
+  'sanctuary',
+  'aurora',
+  'beach',
+  'forest',
+  'waterfall',
+  'mountains',
+  'desert',
+]
 
 /** Deterministic hash so a destination always lands on the same biome. */
 function hash(str = '') {
@@ -123,7 +212,7 @@ function hash(str = '') {
 /** Picks the biome that best matches a set of interests. */
 export function biomeForInterests(interests = []) {
   const list = (interests || []).map((i) => String(i).toLowerCase())
-  let best = BIOMES.forest
+  let best = BIOMES.imperial
   let bestScore = -1
 
   for (const b of Object.values(BIOMES)) {
@@ -138,7 +227,9 @@ export function biomeForInterests(interests = []) {
       best = b
     }
   }
-  return bestScore > 0 ? best : BIOMES[hash(String(list.join(',')))] ?? BIOMES.mountains
+  return bestScore > 0
+    ? best
+    : BIOMES[BIOME_ORDER[hash(String(list.join(','))) % BIOME_ORDER.length]] ?? BIOMES.imperial
 }
 
 /** Picks the biome for a destination by its state, then by interest tags. */
@@ -150,5 +241,5 @@ export function biomeForDestination(destination = {}, fallbackInterests = []) {
   return biomeForInterests(destination.tags?.length ? destination.tags : fallbackInterests)
 }
 
-/** Default when the traveller has told us nothing yet. */
-export const DEFAULT_BIOME = BIOMES.waterfall
+/** Default HanGOvaa signature theme. */
+export const DEFAULT_BIOME = BIOMES.imperial

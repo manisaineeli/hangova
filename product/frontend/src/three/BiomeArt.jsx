@@ -44,6 +44,57 @@ function Conifer({ x, y, s = 1, fill }) {
 }
 
 const SCENES = {
+  imperial: (b) => (
+    <>
+      <circle cx="100" cy="52" r="32" fill={b.accent} opacity="0.1" />
+      <ellipse cx="100" cy="54" rx="44" ry="16" fill="none" stroke={b.accent} strokeWidth="1.2" opacity="0.75" transform="rotate(-14 100 54)" />
+      <ellipse cx="100" cy="54" rx="34" ry="11" fill="none" stroke="#e8d3a4" strokeWidth="0.9" opacity="0.55" transform="rotate(18 100 54)" />
+      <polygon points="100,36 112,54 100,72 88,54" fill={b.accent} opacity="0.88" />
+      <line x1="0" y1="88" x2="200" y2="88" stroke={b.accent} strokeOpacity="0.35" strokeWidth="0.8" />
+      {[20, 60, 100, 140, 180].map((x) => (
+        <line key={x} x1="100" y1="88" x2={x} y2="120" stroke={b.accent} strokeOpacity="0.2" strokeWidth="0.7" />
+      ))}
+    </>
+  ),
+  sanctuary: (b) => (
+    <>
+      <circle cx="100" cy="46" r="24" fill={b.sun} opacity="0.6" />
+      <circle cx="100" cy="46" r="44" fill={b.accent} opacity="0.12" />
+      <polygon points="120,0 144,0 100,120 76,120" fill={b.sun} opacity="0.08" />
+      {/* Shikhara temple silhouette */}
+      <g fill="#3a2318">
+        <rect x="76" y="76" width="48" height="24" />
+        <rect x="82" y="62" width="36" height="16" />
+        <rect x="88" y="48" width="24" height="16" />
+        <rect x="93" y="36" width="14" height="14" />
+        <polygon points="100,24 105,36 95,36" />
+      </g>
+      {/* Flanking mini shrines */}
+      <rect x="42" y="80" width="22" height="20" fill="#2d1b14" />
+      <polygon points="53,64 62,80 44,80" fill="#2d1b14" />
+      <rect x="136" y="80" width="22" height="20" fill="#2d1b14" />
+      <polygon points="147,64 156,80 138,80" fill="#2d1b14" />
+      {/* Glowing sanctum doorway */}
+      <rect x="95" y="84" width="10" height="16" fill={b.sun} opacity="0.88" />
+      {/* Reflective river ghat */}
+      <rect x="0" y="99" width="200" height="21" fill="#17202b" />
+      <rect x="95" y="99" width="10" height="18" fill={b.sun} opacity="0.28" />
+      {[34, 62, 134, 166, 78, 122].map((x, i) => (
+        <circle key={x} cx={x} cy={66 + (i % 3) * 14} r="1.7" fill={b.sun} opacity="0.85" />
+      ))}
+    </>
+  ),
+  aurora: (b) => (
+    <>
+      {[18, 42, 68, 92, 124, 152, 178].map((x, i) => (
+        <circle key={x} cx={x} cy={12 + (i % 3) * 11} r="1.1" fill="#f4f0e8" opacity="0.7" />
+      ))}
+      <path d="M-10 44 q 40 -26 84 -4 t 86 -10 t 50 8 v24 q -40 -10 -80 6 t -86 -4 t -64 4 z" fill={b.accent} opacity="0.42" />
+      <path d="M-10 34 q 46 -18 90 4 t 92 -12 t 40 6 v18 q -40 -8 -84 6 t -92 -4 t -56 2 z" fill={b.accent2} opacity="0.28" />
+      <path d="M0 94 L38 62 L76 92 L120 56 L162 88 L200 68 V120 H0 Z" fill="#102029" />
+      <path d="M0 104 L52 78 L98 102 L148 76 L200 98 V120 H0 Z" fill="#09131b" />
+    </>
+  ),
   beach: (b) => (
     <>
       <circle cx="152" cy="30" r="11" fill={b.sun} opacity="0.9" />

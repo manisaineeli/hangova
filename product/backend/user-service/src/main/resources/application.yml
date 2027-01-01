@@ -1,5 +1,6 @@
 server:
-  port: 8081
+  # On Render, PORT=10000 is injected; locally we keep 8081 as the default.
+  port: ${PORT:8081}
 
 spring:
   application:
